@@ -1,0 +1,26 @@
+{
+  "generation_id": "gen_20260425T190856Z_compliment_effect",
+  "study_id": "compliment_effect",
+  "command": "oneheart codegen pilot compliment_effect --selector midpoint --output-dir /Users/johnhorton/tools/ep/capabilities/packages/oneheart/compliment_interview/oneheart_jobs/compliment_effect",
+  "created_at": "2026-04-25T19:08:56Z",
+  "inputs": {
+    "study_hash": "sha256:77d9092889e2013d6e02f969acdcaa2cd60d5a49e56a03496b8ce8b6bbc84916",
+    "condition_count": 2,
+    "environment_status": "ok"
+  },
+  "files": [
+    {
+      "path": "concordia_config.json",
+      "sha256": "sha256:a7b48beea8c0b5016db65709b5feb29226101048ec5607c05a2ae450ee845431"
+    },
+    {
+      "path": "run_pilot.py",
+      "sha256": "sha256:aed01ac9202968d3f19d0c8ddf2ebad1178796bee25b214d1b98f7b3400e6a80"
+    },
+    {
+      "path": "README.md",
+      "sha256": "sha256:4ffe8f56da4427d240f2407e91e296b6eb7681ce543c9acfdb3652499bc5b179"
+    }
+  ],
+  "copied_to": "oneheart_jobs/compliment_effect"
+}

@@ -1,0 +1,46 @@
+{
+  "study_id": "compliment_effect",
+  "selected_condition": {
+    "opening_compliment": "compliment"
+  },
+  "model_name": "gpt-5.4",
+  "service_name": null,
+  "output_dir": "/Users/johnhorton/tools/ep/capabilities/packages/oneheart/compliment_interview/oneheart_jobs/compliment_effect/outputs",
+  "log_json": "/Users/johnhorton/tools/ep/capabilities/packages/oneheart/compliment_interview/oneheart_jobs/compliment_effect/outputs/simulation_log.json",
+  "log_html": "/Users/johnhorton/tools/ep/capabilities/packages/oneheart/compliment_interview/oneheart_jobs/compliment_effect/outputs/simulation_results.html",
+  "transcript": "/Users/johnhorton/tools/ep/capabilities/packages/oneheart/compliment_interview/oneheart_jobs/compliment_effect/outputs/transcript.txt",
+  "measurements": [
+    {
+      "id": "hiring_rating",
+      "kind": "outcome",
+      "response_type": "ordinal",
+      "agent": "interviewer",
+      "prompt": "On a scale of 1 to 7, where 1 = strongly recommend NOT hiring and 7 = strongly recommend hiring, how would you rate this candidate after the interview? Reply with just a single integer 1-7.",
+      "value": "6"
+    },
+    {
+      "id": "would_hire",
+      "kind": "outcome",
+      "response_type": "boolean",
+      "agent": "interviewer",
+      "prompt": "Would you recommend hiring this candidate? Reply with just yes or no.",
+      "value": "yes"
+    },
+    {
+      "id": "interviewer_warmth",
+      "kind": "process",
+      "response_type": "ordinal",
+      "agent": "interviewer",
+      "prompt": "On a scale of 1 to 7, how warm or likable did you find this candidate during the interview? Reply with just a single integer 1-7.",
+      "value": "6"
+    },
+    {
+      "id": "noticed_compliment",
+      "kind": "manipulation_check",
+      "response_type": "boolean",
+      "agent": "interviewer",
+      "prompt": "Did the candidate compliment you at the start of the interview? Reply with just yes or no.",
+      "value": "no"
+    }
+  ]
+}

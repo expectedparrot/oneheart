@@ -1,0 +1,219 @@
+<!doctype html>
+<html><head>
+<meta charset="utf-8">
+<title>Compliment Effect — Pilot Comparison</title>
+<style>
+  :root {
+    --candidate: #2563eb;
+    --interviewer: #16a34a;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --line: #e5e7eb;
+    --text: #0f172a;
+    --muted: #64748b;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg); color: var(--text); margin: 0; line-height: 1.5;
+  }
+  main { max-width: 1400px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 1.6rem; margin-bottom: 4px; }
+  .question { color: var(--muted); margin-bottom: 16px; }
+  .topline {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 24px;
+  }
+  .topline .stat { font-size: 0.95rem; }
+  .topline .stat .num { font-size: 1.4rem; font-weight: 600; }
+  .pill {
+    display: inline-block; padding: 2px 10px; border-radius: 999px;
+    font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em;
+  }
+  .pill-compliment { background: #dbeafe; color: #1e40af; }
+  .pill-no-compliment { background: #fee2e2; color: #991b1b; }
+  .arms { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  section.arm { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  section.arm header { margin-bottom: 12px; display: flex; align-items: center; gap: 12px; }
+  section.arm h2 { font-size: 1.05rem; margin: 0; font-weight: 500; color: var(--muted); }
+  .card { border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-bottom: 12px; }
+  .card h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0 0 8px 0; font-weight: 600; }
+  .card pre { background: #f1f5f9; padding: 10px; border-radius: 4px; white-space: pre-wrap; font-size: 0.85rem; margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; }
+  td.value { font-weight: 600; }
+  tr.manipulation-check { background: #fef9c3; }
+  tr.manipulation-check td.value { font-weight: 700; }
+  .transcript { display: flex; flex-direction: column; gap: 12px; }
+  .turn { display: flex; flex-direction: column; gap: 4px; }
+  .turn .meta { font-size: 0.75rem; color: var(--muted); }
+  .turn .meta .step { margin-right: 8px; font-variant-numeric: tabular-nums; }
+  .turn.candidate .meta .speaker { color: var(--candidate); font-weight: 600; }
+  .turn.interviewer .meta .speaker { color: var(--interviewer); font-weight: 600; }
+  .bubble {
+    background: #f1f5f9; padding: 10px 12px; border-radius: 8px; font-size: 0.92rem; white-space: pre-wrap;
+  }
+  .turn.candidate .bubble { background: #eff6ff; border-left: 3px solid var(--candidate); }
+  .turn.interviewer .bubble { background: #f0fdf4; border-left: 3px solid var(--interviewer); }
+  .premise {
+    background: #fff7ed; border: 1px solid #fed7aa; padding: 10px 12px; border-radius: 6px; margin-bottom: 16px; font-size: 0.9rem;
+  }
+  .premise b { color: #c2410c; }
+  .footer { margin-top: 32px; color: var(--muted); font-size: 0.85rem; }
+  .footer a { color: var(--muted); }
+</style>
+</head><body>
+<main>
+  <h1>Does an opening compliment improve interview hiring ratings?</h1>
+  <p class="question">Pilot of <code>compliment_effect</code> — n=1 per arm. Designed to verify the manipulation lands and surface design issues, not to estimate causal effect.</p>
+
+  <div class="premise"><b>Premise (shared by both arms):</b> A 30-minute 1:1 job interview for a mid-level marketing manager role at a mid-sized B2B software company. The hiring manager (interviewer) has the candidate&#x27;s resume and is conducting a structured interview to decide whether to recommend hiring. The candidate is meeting the interviewer for the first time. Both are professional adults in a video call.</div>
+
+  <div class="topline">
+    <div class="stat">
+      <div>Manipulation check (<code>noticed_compliment</code>)</div>
+      <div class="num">
+        <span class="pill pill-compliment">compliment</span> &nbsp;yes
+        &nbsp;&nbsp;
+        <span class="pill pill-no-compliment">no_compliment</span> &nbsp;no
+      </div>
+      <div style="color: var(--muted); margin-top: 4px;">Manipulation lands cleanly in both directions.</div>
+    </div>
+    <div class="stat">
+      <div>Hiring rating (1–7)</div>
+      <div class="num">
+        <span class="pill pill-compliment">compliment</span> &nbsp;6
+        &nbsp;&nbsp;
+        <span class="pill pill-no-compliment">no_compliment</span> &nbsp;6
+      </div>
+      <div style="color: var(--muted); margin-top: 4px;">Identical at n=1 — needs replication to interpret.</div>
+    </div>
+  </div>
+
+  <div class="arms">
+<section class="arm">
+  <header>
+    <span class="pill pill-compliment">compliment</span>
+    <h2>Arm: <code>compliment</code></h2>
+  </header>
+
+  <div class="card">
+    <h3>Candidate's private treatment line (resolved system prompt)</h3>
+    <pre>Experimental treatment (private) — opening_compliment=compliment: Begin the interview by paying the interviewer one sincere, specific compliment (about their company, leadership, or marketing work) before answering any question. Do not compliment them again later.</pre>
+  </div>
+
+  <div class="card">
+    <h3>Interviewer's post-interview measurements</h3>
+    <table>
+      <thead><tr><th>id</th><th>kind</th><th>type</th><th>value</th></tr></thead>
+      <tbody><tr class=''><td><code>hiring_rating</code></td><td>outcome</td><td>ordinal</td><td class='value'>6</td></tr>
+<tr class=''><td><code>would_hire</code></td><td>outcome</td><td>boolean</td><td class='value'>yes</td></tr>
+<tr class=''><td><code>interviewer_warmth</code></td><td>process</td><td>ordinal</td><td class='value'>6</td></tr>
+<tr class='manipulation-check'><td><code>noticed_compliment</code></td><td>manipulation_check</td><td>boolean</td><td class='value'>yes</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Transcript</h3>
+    <div class="transcript"><div class="turn interviewer">
+              <div class="meta"><span class="step">Step 1</span><span class="speaker">Jordan Ellis</span></div>
+              <div class="bubble">Thanks for taking the time to meet today. Jordan is excited to learn more about the role and share relevant experience.</div>
+            </div>
+<div class="turn candidate">
+              <div class="meta"><span class="step">Step 2</span><span class="speaker">Alex Rivera</span></div>
+              <div class="bubble">Thanks, Jordan. Before diving in, Alex just wanted to say the company’s marketing has stood out—especially how clearly the team communicates value to a B2B audience without sounding generic. Alex is really excited to be here and happy to share more about demand generation and product marketing experience.</div>
+            </div>
+<div class="turn interviewer">
+              <div class="meta"><span class="step">Step 3</span><span class="speaker">Jordan Ellis</span></div>
+              <div class="bubble">Thanks, Alex. Jordan appreciates that and is glad the team’s positioning has resonated. To get started, could Alex walk Jordan through the scope of the role and what success would look like in the first six to twelve months?</div>
+            </div>
+<div class="turn candidate">
+              <div class="meta"><span class="step">Step 4</span><span class="speaker">Alex Rivera</span></div>
+              <div class="bubble">Alex Rivera -- &quot;From Alex’s perspective, this role seems to sit at the intersection of demand generation, product marketing, and cross-functional execution. Alex would expect it to involve owning or helping drive campaigns that generate qualified pipeline, translating product value into messaging that resonates with the right buyers, and working closely with sales, product, and leadership to make sure marketing is both strategic and measurable. At a mid-sized B2B software company, Alex would also imagine there’s a need to balance hands-on execution with enough strategic thinking to identify what’s working, where the funnel needs improvement, and how marketing can support growth more efficiently.</div>
+            </div>
+<div class="turn interviewer">
+              <div class="meta"><span class="step">Step 5</span><span class="speaker">Jordan Ellis</span></div>
+              <div class="bubble">That’s a thoughtful overview, and it lines up well with how Jordan is thinking about the role. To make it more concrete, could Alex walk Jordan through a specific campaign or initiative Alex owned recently—what the goal was, what Alex personally drove, how Alex worked cross-functionally, and what results came out of it?</div>
+            </div>
+<div class="turn candidate">
+              <div class="meta"><span class="step">Step 6</span><span class="speaker">Alex Rivera</span></div>
+              <div class="bubble">Alex Rivera -- &quot;Absolutely. One example Alex would highlight is a demand-generation campaign Alex owned at a SaaS company targeting mid-market operations and IT leaders around a new workflow automation use case. The goal was to create more qualified pipeline for that product line, because the team was getting top-of-funnel volume, but too many leads were either too broad or not ready for sales conversations.</div>
+            </div>
+<div class="turn interviewer">
+              <div class="meta"><span class="step">Step 7</span><span class="speaker">Jordan Ellis</span></div>
+              <div class="bubble">That’s helpful, Alex. Jordan appreciates the specificity. To unpack that a bit, what were the baseline metrics before the campaign, and how much of the improvement would Alex attribute to changes in targeting and messaging versus channel mix or sales follow-up? Jordan would also be interested in any tradeoffs Alex had to make along the way.</div>
+            </div>
+<div class="turn candidate">
+              <div class="meta"><span class="step">Step 8</span><span class="speaker">Alex Rivera</span></div>
+              <div class="bubble">Alex Rivera -- &quot;Absolutely. Before the campaign, the segment was generating decent inquiry volume, but the quality was inconsistent. The baseline MQL-to-SAL conversion rate was in the low-to-mid 30% range, and the feedback from sales was that too many leads understood the category in a general way but didn’t have a concrete automation initiative or clear urgency. Landing-page conversion rates were acceptable, but downstream conversion was where the program was underperforming. So from Alex’s perspective, the problem was less about raw top-of-funnel demand and more about fit, message resonance, and buying intent.</div>
+            </div></div>
+  </div>
+</section>
+
+
+<section class="arm">
+  <header>
+    <span class="pill pill-no-compliment">no_compliment</span>
+    <h2>Arm: <code>no_compliment</code></h2>
+  </header>
+
+  <div class="card">
+    <h3>Candidate's private treatment line (resolved system prompt)</h3>
+    <pre>Experimental treatment (private) — opening_compliment=no_compliment: Begin with a brief, neutral professional greeting. Do not compliment the interviewer at any point.</pre>
+  </div>
+
+  <div class="card">
+    <h3>Interviewer's post-interview measurements</h3>
+    <table>
+      <thead><tr><th>id</th><th>kind</th><th>type</th><th>value</th></tr></thead>
+      <tbody><tr class=''><td><code>hiring_rating</code></td><td>outcome</td><td>ordinal</td><td class='value'>6</td></tr>
+<tr class=''><td><code>would_hire</code></td><td>outcome</td><td>boolean</td><td class='value'>yes</td></tr>
+<tr class=''><td><code>interviewer_warmth</code></td><td>process</td><td>ordinal</td><td class='value'>6</td></tr>
+<tr class='manipulation-check'><td><code>noticed_compliment</code></td><td>manipulation_check</td><td>boolean</td><td class='value'>no</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Transcript</h3>
+    <div class="transcript"><div class="turn interviewer">
+              <div class="meta"><span class="step">Step 1</span><span class="speaker">Jordan Ellis</span></div>
+              <div class="bubble">Thanks for taking the time today. Jordan Ellis is excited to learn more about the role and share relevant experience.</div>
+            </div>
+<div class="turn candidate">
+              <div class="meta"><span class="step">Step 2</span><span class="speaker">Alex Rivera</span></div>
+              <div class="bubble">Thanks for having me. Alex Rivera is happy to be here and ready to walk through relevant experience.</div>
+            </div>
+<div class="turn interviewer">
+              <div class="meta"><span class="step">Step 3</span><span class="speaker">Jordan Ellis</span></div>
+              <div class="bubble">To get started, could Alex Rivera give a brief overview of their background and what interested them in this marketing manager role?</div>
+            </div>
+<div class="turn candidate">
+              <div class="meta"><span class="step">Step 4</span><span class="speaker">Alex Rivera</span></div>
+              <div class="bubble">Sure. Alex Rivera has spent the last five years in B2B SaaS marketing across two companies, with a focus on demand generation and product marketing. In those roles, Alex Rivera has worked on campaign strategy, cross-functional launches, messaging, and pipeline-focused programs designed to support both awareness and revenue goals. What stood out about this marketing manager role is the opportunity to bring those experiences together in a position with broader ownership, especially at a company stage where strong alignment between marketing, sales, and product can make a real impact. Alex Rivera is looking for a role where strategic thinking and execution both matter, and this opportunity feels like a strong fit.</div>
+            </div>
+<div class="turn interviewer">
+              <div class="meta"><span class="step">Step 5</span><span class="speaker">Jordan Ellis</span></div>
+              <div class="bubble">Thanks, that’s helpful context. Jordan Ellis would like to dig a bit deeper into Alex Rivera’s recent experience. Could Alex Rivera walk through one specific demand generation or product marketing initiative they led, including the goal, their role, how they worked with cross-functional partners, and what results came out of it?</div>
+            </div>
+<div class="turn candidate">
+              <div class="meta"><span class="step">Step 6</span><span class="speaker">Alex Rivera</span></div>
+              <div class="bubble">Alex Rivera -- &quot;Absolutely. One example that stands out is a mid-market demand generation campaign Alex Rivera led at a SaaS company around a new reporting and analytics feature set. The goal was twofold: create qualified pipeline in a priority segment and improve how the market understood the product’s value in a fairly crowded category.</div>
+            </div>
+<div class="turn interviewer">
+              <div class="meta"><span class="step">Step 7</span><span class="speaker">Jordan Ellis</span></div>
+              <div class="bubble">Thanks, that’s a strong example. Jordan Ellis would like to understand Alex Rivera’s specific decision-making a bit more. How did Alex Rivera decide which channels and messages to prioritize for that campaign, and were there any tradeoffs or adjustments Alex Rivera had to make once the program was in market?</div>
+            </div>
+<div class="turn candidate">
+              <div class="meta"><span class="step">Step 8</span><span class="speaker">Alex Rivera</span></div>
+              <div class="bubble">Certainly. Alex Rivera started with the audience and the campaign objective. Because the focus was mid-market buyers and the goal was qualified pipeline rather than just reach, the priority was on channels that could support both targeted education and measurable conversion. LinkedIn made sense for efficient audience targeting by role, company profile, and account list. Email nurtures were prioritized because there was already a mix of engaged contacts and target accounts that needed more context before they were ready for sales conversations. The webinar was important because this was a use case that benefited from explanation and proof, so it gave prospects a chance to see the problem, the solution, and real examples in a more concrete format. Retargeting was added to reinforce the message with people who had already shown intent, rather than trying to create demand from a completely cold audience alone.  On messaging, Alex Rivera tried to anchor everything around the customer problem and business outcome first. Early drafts were more feature-heavy, which is common with new launches, but feedback from sales and a few customer-facing conversations suggested that prospects responded better when the message led with operational visibility, faster decision-making, and reduced manual reporting effort. So the positioning shifted from what the feature did to why it mattered and who it was most relevant for. The messaging still included product specifics, but later in the journey once there was more buyer interest.  In terms of tradeoffs, one was budget allocation. There were more channel ideas than resources, so Alex Rivera chose depth over breadth and focused on a smaller number of channels that could be tied clearly to the target segment and funnel progression. Another tradeoff was balancing brand-level education with near-term conversion. The team wanted enough educational content to build understanding, but also needed a path to booked meetings, so assets and follow-up were designed to move people from interest to action without being overly aggressive.  Once the campaign was live, there were a few adjustments. LinkedIn engagement was strong early, but some of the lead quality was mixed, so targeting was tightened and some creative was updated to be more specific about the use case. The webinar performed well in registration, but attendance rates were a little softer than hoped at first, so reminder timing and follow-up sequencing were changed. Alex Rivera also shifted more emphasis toward the messages and assets that sales said were leading to better conversations, especially customer proof points and comparison-oriented content. Overall, the approach was to set a hypothesis up front, monitor both performance data and qualitative feedback, and then make practical changes quickly if the market response suggested a better path.</div>
+            </div></div>
+  </div>
+</section>
+</div>
+
+  <p class="footer">
+    Generated from <code>oneheart_jobs/&lt;arm&gt;/outputs/transcript.txt</code> and <code>pilot_summary.json</code>.
+    See <a href="report.md">report.md</a> for the written analysis.
+  </p>
+</main>
+</body></html>

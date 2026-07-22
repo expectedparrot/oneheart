@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oneheart"
+version = "0.1.0"
+description = "JSON-first CLI for Concordia simulation studies"
+readme = "SPEC.md"
+requires-python = ">=3.11"
+dependencies = [
+  "typer>=0.12",
+  "pyyaml>=6.0"
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+oneheart = "oneheart.cli:main"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["oneheart*"]
+
+[tool.setuptools.package-data]
+oneheart = ["docs_content/*.md"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

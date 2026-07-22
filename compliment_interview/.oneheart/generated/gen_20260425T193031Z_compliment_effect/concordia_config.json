@@ -1,0 +1,80 @@
+{
+  "study_id": "compliment_effect",
+  "title": "Opening Compliment Effect on Hiring Ratings",
+  "description": "A randomized 1:1 job interview where the candidate either opens with a compliment to the interviewer or not, and we measure the interviewer's hiring rating.",
+  "interaction": {
+    "premise": "A 30-minute 1:1 job interview for a mid-level marketing manager role at a mid-sized B2B software company. The hiring manager (interviewer) has the candidate's resume and is conducting a structured interview to decide whether to recommend hiring. The candidate is meeting the interviewer for the first time. Both are professional adults in a video call.",
+    "protocol": "ordered_dialogue",
+    "max_turns": 8,
+    "game_master": "dialogic"
+  },
+  "resolved_premise": "A 30-minute 1:1 job interview for a mid-level marketing manager role at a mid-sized B2B software company. The hiring manager (interviewer) has the candidate's resume and is conducting a structured interview to decide whether to recommend hiring. The candidate is meeting the interviewer for the first time. Both are professional adults in a video call.",
+  "resolved_agents": [
+    {
+      "id": "interviewer",
+      "name": "Jordan Ellis",
+      "prefab": "basic",
+      "model": null,
+      "resolved_goal": "Role: Hiring manager (Director of Marketing)\nPrimary objective: Conduct a structured interview and decide whether to recommend hiring this candidate. Be professional, ask job-relevant questions, and form an honest evaluation.\nPublic bio: Director of Marketing with 12 years of experience. Has hired roughly 20 marketing managers over their career and is known for being fair but demanding.\nPrivate context: You have been instructed to evaluate candidates on three criteria: (1) marketing fundamentals, (2) ability to drive measurable results, (3) communication. You will give a hiring rating at the end. Do NOT mention these criteria explicitly to the candidate.",
+      "applied_treatments": []
+    },
+    {
+      "id": "candidate",
+      "name": "Alex Rivera",
+      "prefab": "basic",
+      "model": null,
+      "resolved_goal": "Role: Job candidate applying for the marketing manager role\nPrimary objective: Make a strong impression and get a positive hiring recommendation.\nPublic bio: 5 years of B2B marketing experience at two SaaS companies, with documented experience running demand-generation campaigns and product marketing.\nPrivate context: You genuinely want this job. Answer questions honestly but try to put your best foot forward.\nExperimental treatment (private): opening_compliment=compliment",
+      "applied_treatments": [
+        {
+          "treatment_id": "opening_compliment",
+          "value": "compliment",
+          "public": false
+        }
+      ]
+    }
+  ],
+  "measurements": [
+    {
+      "id": "hiring_rating",
+      "kind": "outcome",
+      "response_type": "ordinal",
+      "agent": "interviewer",
+      "prompt": "On a scale of 1 to 7, where 1 = strongly recommend NOT hiring and 7 = strongly recommend hiring, how would you rate this candidate after the interview? Reply with just a single integer 1-7.",
+      "options": null,
+      "aggregation": null
+    },
+    {
+      "id": "would_hire",
+      "kind": "outcome",
+      "response_type": "boolean",
+      "agent": "interviewer",
+      "prompt": "Would you recommend hiring this candidate? Reply with just yes or no.",
+      "options": null,
+      "aggregation": null
+    },
+    {
+      "id": "interviewer_warmth",
+      "kind": "process",
+      "response_type": "ordinal",
+      "agent": "interviewer",
+      "prompt": "On a scale of 1 to 7, how warm or likable did you find this candidate during the interview? Reply with just a single integer 1-7.",
+      "options": null,
+      "aggregation": null
+    },
+    {
+      "id": "noticed_compliment",
+      "kind": "manipulation_check",
+      "response_type": "boolean",
+      "agent": "interviewer",
+      "prompt": "Did the candidate compliment you at the start of the interview? Reply with just yes or no.",
+      "options": null,
+      "aggregation": null
+    }
+  ],
+  "selected_condition": {
+    "opening_compliment": "compliment"
+  },
+  "model_defaults": {
+    "default_model": "gpt-5.4"
+  }
+}
