@@ -1,5 +1,0 @@
-type: session-started
-at: 2026-04-26T10:59:10Z
-event_id: 00001
-actor: "agent"
-user: "agent"

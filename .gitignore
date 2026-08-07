@@ -1,0 +1,18 @@
+*.py[cod]
+__pycache__/
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+.env
+.DS_Store
+*.ep
+
+# OneHeart project state and generated simulation artifacts.
+.oneheart/
+oneheart_jobs/
+
+# Temporary rendered reports.
+tmp*.html

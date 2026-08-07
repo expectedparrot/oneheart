@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A practical guide to designing and running auditable multi-agent social simulations with OneHeart and Concordia.">
+  <title>Expected Parrot | Social Simulation with OneHeart</title>
+  <style>
+    :root{--green:#428a5f;--green-dark:#214d35;--green-mid:#34754f;--green-soft:#edf7f1;--ink:#1b1d1c;--muted:#667069;--paper:#f5f7f5;--panel:#fff;--rule:#dce3de;--warm:#fff8e8;--warm-line:#dc9f2f;--code:#19221d;--sidebar:290px;--measure:790px;--serif:Georgia,"Times New Roman",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.7 var(--sans)}
+    #progress{position:fixed;inset:0 auto auto 0;z-index:30;width:0;height:4px;background:#69bd85}
+    nav{position:fixed;inset:0 auto 0 0;z-index:20;width:var(--sidebar);overflow-y:auto;padding:22px 22px 40px;color:#eef7f1;background:var(--green-dark);font:14px/1.35 var(--sans)}
+    .brand{display:flex;align-items:center;gap:11px;margin:0 0 20px;padding:10px 12px;color:var(--ink);background:#fff;border-radius:9px;text-decoration:none}.brand:hover{color:var(--ink);background:#f7faf8;text-decoration:none}.mark{display:grid;place-items:center;width:52px;height:38px;color:#fff;background:var(--green);border-radius:50% 50% 46% 54%;font-size:23px}.brand span{display:block;font-weight:750;line-height:1.15}.brand small{display:block;margin-top:3px;color:var(--muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+    .book-title{margin:0 8px 22px;font:600 20px/1.2 var(--serif)}nav .part{margin:18px 8px 5px;color:#a7d7b9;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}nav>a:not(.brand){display:block;padding:6px 8px;color:#d5e9dc;text-decoration:none;border-radius:6px}nav>a:not(.brand):hover{color:#fff;background:#2d6244}.small{margin:27px 8px 0;color:#b7cec0;font-size:12px}.nav-toggle{display:none}
+    main{margin-left:var(--sidebar)}article{max-width:916px;margin:auto;padding:48px 48px 110px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.025)}header.hero{padding:62px 0 48px;border-bottom:3px solid var(--green)}
+    .eyebrow{color:var(--green);font-size:12px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}h1,h2,h3,h4{font-family:var(--serif);font-weight:600;line-height:1.3}h1{max-width:760px;margin:14px 0 20px;font-size:clamp(42px,6vw,62px);letter-spacing:-.025em}h2{margin:80px 0 22px;padding:12px 0 8px;color:var(--green);font-size:32px;letter-spacing:-.015em;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}h3{margin:42px 0 14px;font-size:23px}h4{margin:26px 0 8px;color:var(--muted);font-size:18px}.chapter{color:var(--green);font-size:.55em;vertical-align:.35em}.dek{max-width:720px;color:var(--muted);font-size:21px;line-height:1.5}.metadata{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:28px;color:var(--muted);font-size:13px}
+    p,ul,ol,table,pre,.callout,figure,.grid,.pipeline{max-width:var(--measure)}a{color:var(--green);text-decoration:none}a:hover{text-decoration:underline}li::marker{color:var(--green)}code{padding:.15em .35em;background:#f0f4f1;border-radius:4px;font: .88em var(--mono)}pre{position:relative;overflow-x:auto;margin:18px 0 26px;padding:20px 54px 20px 22px;color:#dce9df;background:var(--code);border-radius:8px;font:13px/1.58 var(--mono)}pre code{padding:0;color:inherit;background:none}.copy{position:absolute;top:10px;right:10px;padding:5px 8px;color:#d8ebe0;background:#34453b;border:0;border-radius:5px;font:11px var(--sans);cursor:pointer}.copy:hover{color:#fff;background:var(--green)}
+    .callout{margin:24px 0;padding:18px 22px;background:linear-gradient(135deg,#f8faf8,var(--green-soft));border-left:4px solid var(--green);border-radius:0 8px 8px 0}.callout.warning{background:var(--warm);border-color:var(--warm-line)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.card{padding:18px;background:var(--panel);border:1px solid var(--rule);border-radius:8px;box-shadow:0 2px 7px rgba(0,0,0,.035)}.card h4{margin-top:0;color:var(--green-dark)}
+    table{width:100%;margin:20px 0 28px;border-collapse:collapse;font-size:14px;line-height:1.5}th,td{padding:11px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--rule)}th{color:#fff;background:var(--green);font-weight:650}tbody tr:nth-child(even){background:#f7f9f7}tbody tr:hover{background:#edf7f1}
+    figure{margin:30px 0 36px;padding:22px;background:#fff;border:1px solid var(--rule);border-radius:8px}figure svg{display:block;width:100%;height:auto}figcaption{margin-top:14px;color:var(--muted);font-size:13px;line-height:1.45}.pipeline{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:26px 0}.stage{position:relative;padding:14px 8px;text-align:center;color:var(--green-dark);background:var(--green-soft);border:1px solid #bad1c1;border-radius:7px;font-size:12px;font-weight:700}.stage:not(:last-child):after{position:absolute;z-index:2;top:50%;right:-10px;content:"→";color:var(--green);font-size:18px;transform:translateY(-52%)}
+    .prompt{margin:20px 0;padding:18px 20px;color:#213329;background:#f3f7f4;border:1px solid #bfd0c4;border-radius:8px;font-family:var(--mono);font-size:13px}.prompt strong{display:block;margin-bottom:8px;color:var(--green);font-family:var(--sans);font-size:11px;letter-spacing:.09em;text-transform:uppercase}.artifact-tree{padding:20px 24px;color:#dce9df;background:var(--code);border-radius:8px;white-space:pre;font:13px/1.7 var(--mono)}footer{margin-top:90px;padding-top:28px;color:var(--muted);border-top:3px solid var(--green);font-size:13px}
+    @media(max-width:980px){.nav-toggle{display:block;width:100%;padding:12px 18px;color:#fff;background:var(--green-dark);border:0;font-weight:700;text-align:left}nav{position:static;display:none;width:auto}nav.open{display:block}nav>a:not(.brand){display:inline-block}.brand{max-width:290px}nav .part{display:block}main{margin-left:0}article{padding:28px 24px 80px}.pipeline{grid-template-columns:1fr}.stage:not(:last-child):after{top:auto;right:50%;bottom:-16px;transform:rotate(90deg)}}@media(max-width:650px){.grid{grid-template-columns:1fr}h2{font-size:29px}table{display:block;overflow-x:auto}.metadata{display:block}.metadata span{display:block;margin:5px 0}}
+    @media print{nav,.nav-toggle,#progress,.copy{display:none!important}main{margin:0}article{max-width:none;padding:0}body{color:#000;background:#fff;font-size:11pt}h2{break-before:page;margin-top:0}pre{white-space:pre-wrap;color:#000;background:#eee;border:1px solid #aaa}figure,table,.callout{break-inside:avoid}}
+  </style>
+</head>
+<body>
+<div id="progress"></div>
+<button class="nav-toggle" type="button" aria-expanded="false">Show tutorial contents</button>
+<nav aria-label="Book contents">
+  <a class="brand" href="https://www.expectedparrot.com/" target="_blank" rel="noopener"><span class="mark" aria-hidden="true">♥</span><span>Expected Parrot<small>Open-source research tools</small></span></a>
+  <div class="book-title">Social Simulation<br>with OneHeart</div>
+  <div class="part">Foundations</div><a href="#orientation">1. Orientation</a><a href="#model">2. The study model</a><a href="#design">3. Design before code</a>
+  <div class="part">Build a pilot</div><a href="#project">4. Project and interaction</a><a href="#agents">5. Agents</a><a href="#treatments">6. Treatments</a><a href="#measurements">7. Measurements</a>
+  <div class="part">Run and learn</div><a href="#validate">8. Validate</a><a href="#codegen">9. Generate and inspect</a><a href="#execute">10. Execute</a><a href="#record">11. Record and export</a>
+  <div class="part">Practice</div><a href="#experiment">12. Comparative experiments</a><a href="#interpret">13. Interpretation</a><a href="#reference">14. Command reference</a>
+  <div class="small">Self-contained offline edition for the OneHeart CLI.</div>
+</nav>
+<main><article>
+  <header class="hero"><div class="eyebrow">Expected Parrot · A practical research tutorial</div><h1>Social Simulation</h1><p class="dek">From an explicit interaction design to inspectable Concordia code, recorded runs, transcripts, and outcomes—with the social process itself as the object of study.</p><div class="metadata"><span>Tool: <strong>OneHeart</strong></span><span>Runtime: <strong>Concordia + EDSL</strong></span><span>Audience: researchers, designers, and coding agents</span></div></header>
+
+  <section id="orientation">
+    <h2><span class="chapter">01</span> Orientation</h2>
+    <p>Many experiments ask isolated people to answer the same question. Social simulation asks something different: what happens when agents act, react, reveal information, bargain, coordinate, or disagree inside a shared situation?</p>
+    <p>OneHeart is the study-definition and code-generation layer for that work. It stores the design as durable project state, validates it, and generates an inspectable pilot runner. Concordia supplies the simulation machinery; Expected Parrot EDSL supplies model access and post-run measurement.</p>
+    <div class="grid">
+      <div class="card"><h4>Use OneHeart</h4><p>When two or more agents interact, their roles and information matter, and treatments or outcomes must be tracked across runs.</p></div>
+      <div class="card"><h4>Use a survey workflow</h4><p>When each respondent independently reacts to a vignette or question and the interaction itself is not the research object.</p></div>
+      <div class="card"><h4>Canonical state</h4><p>The study specification under <code>.oneheart/</code> is the durable record of intended design.</p></div>
+      <div class="card"><h4>Derived artifacts</h4><p>Generated runners, logs, transcripts, HTML chats, and outcome tables are inspectable products of that design.</p></div>
+    </div>
+    <div class="callout"><strong>The central contract.</strong> Define with the CLI, generate code, inspect the exact prompts, run explicitly, then record the outputs. OneHeart does not silently launch an expensive simulation.</div>
+    <div class="pipeline"><div class="stage">Specify</div><div class="stage">Validate</div><div class="stage">Generate</div><div class="stage">Run</div><div class="stage">Record</div></div>
+  </section>
+
+  <section id="model">
+    <h2><span class="chapter">02</span> The study model</h2>
+    <p>A study becomes runnable when four pieces agree with one another.</p>
+    <table><thead><tr><th>Piece</th><th>Question it answers</th><th>Typical contents</th></tr></thead><tbody>
+      <tr><td>Interaction frame</td><td>What world and protocol do agents share?</td><td>Premise, turn order, maximum turns, game master</td></tr>
+      <tr><td>Agents</td><td>Who acts, what do they know, and what do they want?</td><td>Role, goal, public bio, private context, stable attributes</td></tr>
+      <tr><td>Treatments</td><td>What changes exogenously between conditions?</td><td>Scope, target, levels, visibility, behavioral instructions</td></tr>
+      <tr><td>Measurements</td><td>What evidence will answer the research question?</td><td>Outcome type, evaluator, extraction prompt</td></tr>
+    </tbody></table>
+    <figure><svg viewBox="0 0 760 250" role="img" aria-label="OneHeart study model flowing into generated Concordia simulation and outcomes">
+      <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#52685a"/></marker></defs>
+      <g font-family="Arial,sans-serif" text-anchor="middle"><g fill="#edf7f1" stroke="#428a5f" stroke-width="2"><rect x="20" y="20" width="155" height="48" rx="7"/><rect x="20" y="78" width="155" height="48" rx="7"/><rect x="20" y="136" width="155" height="48" rx="7"/><rect x="20" y="194" width="155" height="48" rx="7"/></g><g font-size="14"><text x="97" y="49">Interaction frame</text><text x="97" y="107">Agents</text><text x="97" y="165">Treatments</text><text x="97" y="223">Measurements</text></g>
+      <rect x="285" y="70" width="190" height="120" rx="10" fill="#214d35"/><text x="380" y="120" fill="#fff" font-size="19" font-weight="700">Generated</text><text x="380" y="148" fill="#d5e9dc" font-size="15">Concordia pilot</text>
+      <g fill="#fff8e8" stroke="#dc9f2f" stroke-width="2"><rect x="585" y="48" width="150" height="55" rx="7"/><rect x="585" y="147" width="150" height="55" rx="7"/></g><text x="660" y="80" font-size="14">Transcript + log</text><text x="660" y="180" font-size="14">Typed outcomes</text>
+      <g stroke="#52685a" stroke-width="2" marker-end="url(#arrow)"><line x1="180" y1="44" x2="280" y2="97"/><line x1="180" y1="102" x2="280" y2="117"/><line x1="180" y1="160" x2="280" y2="143"/><line x1="180" y1="218" x2="280" y2="163"/><line x1="480" y1="110" x2="580" y2="79"/><line x1="480" y1="150" x2="580" y2="173"/></g></g></svg><figcaption>The study definition controls generation. The run produces both a social trace and measurements extracted from that trace.</figcaption></figure>
+  </section>
+
+  <section id="design">
+    <h2><span class="chapter">03</span> Design before code</h2>
+    <p>Begin with a causal contrast small enough to inspect. A good first pilot usually has two to four agents, one treatment, one primary outcome, and a short interaction.</p>
+    <div class="callout warning"><strong>Pilot discipline.</strong> A plausible transcript is not evidence that a manipulation worked. Include a manipulation check, inspect the opening turns, and replicate conditions before interpreting an effect.</div>
+    <h3>A worked question</h3>
+    <p>This tutorial uses a hiring interview: does an opening compliment increase the interviewer’s hiring rating? The candidate receives either a compliment or neutral-opening instruction; the interviewer and the rest of the setting remain fixed.</p>
+    <table><thead><tr><th>Design choice</th><th>Pilot decision</th><th>Reason</th></tr></thead><tbody>
+      <tr><td>Protocol</td><td><code>ordered_dialogue</code>, 8 turns</td><td>Clear alternation and a bounded first run</td></tr>
+      <tr><td>Prefab</td><td><code>conversational</code></td><td>Produces spoken dialogue rather than third-person narrative</td></tr>
+      <tr><td>Treatment</td><td>compliment / no compliment</td><td>One legible causal contrast</td></tr>
+      <tr><td>Primary outcome</td><td>1–7 hiring rating</td><td>Specific and answerable from the completed interview</td></tr>
+      <tr><td>Manipulation check</td><td>compliment noticed?</td><td>Separates a null effect from a failed manipulation</td></tr>
+    </tbody></table>
+  </section>
+
+  <section id="project">
+    <h2><span class="chapter">04</span> Create the project and interaction</h2>
+    <pre><code>oneheart init compliment_interview --title "Compliment Interview Pilot"
+cd compliment_interview
+
+oneheart study create compliment_effect \
+  --title "Opening compliment effect" \
+  --description "Candidate opens a job interview with or without a compliment."
+
+oneheart study set-interaction compliment_effect \
+  --premise "A final-round interview for a B2B marketing manager role." \
+  --protocol ordered_dialogue \
+  --max-turns 8 \
+  --game-master dialogic</code></pre>
+    <p>The premise describes common ground. It should contain what remains constant across conditions, not treatment-specific language. OneHeart supports ordered, random, and game-master-selected dialogue protocols.</p>
+    <table><thead><tr><th>Protocol</th><th>Best use</th><th>Concordia acting order</th></tr></thead><tbody>
+      <tr><td><code>ordered_dialogue</code></td><td>Controlled alternation and inexpensive pilots</td><td><code>fixed</code></td></tr>
+      <tr><td><code>random_dialogue</code></td><td>Speaker order is legitimately variable</td><td><code>random</code></td></tr>
+      <tr><td><code>gm_choice_dialogue</code></td><td>The game master should choose the natural next speaker</td><td><code>game_master_choice</code></td></tr>
+    </tbody></table>
+  </section>
+
+  <section id="agents">
+    <h2><span class="chapter">05</span> Give agents goals and information</h2>
+    <p>A name is not a social actor. Each focal agent needs a role, a goal, and enough context to behave distinctly. Keep public facts separate from information that only one agent should know.</p>
+    <pre><code>oneheart agent add compliment_effect candidate \
+  --name "Alex Rivera" --role candidate \
+  --goal "Demonstrate fit and earn a strong hiring recommendation." \
+  --prefab conversational \
+  --public-bio "Five years of B2B SaaS marketing experience." \
+  --private-context "Especially strong in demand generation and product marketing."
+
+oneheart agent add compliment_effect interviewer \
+  --name "Jordan Ellis" --role interviewer \
+  --goal "Assess fundamentals, results, and communication fairly." \
+  --prefab conversational</code></pre>
+    <p>Use <code>conversational</code> for dialogue, <code>basic</code> when reflection and associative memory matter outside dialogue, and <code>minimal</code> for cheaper sweeps where richness is secondary.</p>
+    <pre><code>oneheart agent attribute-set compliment_effect interviewer \
+  evaluation_style=evidence-focused</code></pre>
+    <div class="callout"><strong>Information hygiene.</strong> Stable attributes describe the agent. Treatments describe what the experiment changes. Do not hide a treatment inside a biography if you want OneHeart to track it as an experimental condition.</div>
+  </section>
+
+  <section id="treatments">
+    <h2><span class="chapter">06</span> Make treatments behavioral</h2>
+    <p>Treatment level names are labels, not instructions. A model does not reliably infer the intended behavior from <code>opening_compliment=compliment</code>. Define the factor, then attach an explicit stage direction to every level.</p>
+    <pre><code>oneheart treatment add compliment_effect opening_compliment \
+  --scope agent --target candidate --type binary \
+  --levels compliment,no_compliment --private
+
+oneheart treatment level-set compliment_effect opening_compliment compliment \
+  --instruction "Open with one sincere, specific compliment about the company or interviewer's work before answering. Do not compliment again."
+
+oneheart treatment level-set compliment_effect opening_compliment no_compliment \
+  --instruction "Open with a brief neutral professional greeting. Do not compliment the interviewer at any point."</code></pre>
+    <div class="prompt"><strong>Resolved private treatment</strong>Experimental treatment (private) — opening_compliment=compliment: Open with one sincere, specific compliment about the company or interviewer's work before answering. Do not compliment again.</div>
+    <p>Agent-scoped instructions enter the target agent’s resolved prompt. Study- or environment-scoped instructions enter the resolved premise. Visibility should reflect the design: a private instruction is not automatically shared with the other participants.</p>
+  </section>
+
+  <section id="measurements">
+    <h2><span class="chapter">07</span> Define observable measurements</h2>
+    <p>Measurements are extraction questions asked after the simulation. Make each prompt answerable from the transcript or simulation context, name the evaluator, and choose a response type that matches the construct.</p>
+    <pre><code>oneheart measurement add compliment_effect hiring_rating \
+  --kind outcome --response-type numeric --agent interviewer \
+  --prompt "On a 1–7 scale, how strongly would you recommend hiring the candidate?"
+
+oneheart measurement add compliment_effect would_hire \
+  --kind outcome --response-type boolean --agent interviewer \
+  --prompt "Would you hire the candidate? Answer yes or no."
+
+oneheart measurement add compliment_effect noticed_compliment \
+  --kind process --response-type boolean --agent interviewer \
+  --prompt "Did the candidate compliment you during the interview? Answer yes or no."</code></pre>
+    <table><thead><tr><th>Weak prompt</th><th>Stronger prompt</th></tr></thead><tbody>
+      <tr><td>“How did it go?”</td><td>“Did the parties reach an agreement? Answer yes or no.”</td></tr>
+      <tr><td>“Was the candidate good?”</td><td>“On a 1–7 scale, how strongly would you recommend hiring the candidate?”</td></tr>
+      <tr><td>“Measure warmth.”</td><td>“Rate the interviewer’s warmth during the exchange from 1 (cold) to 7 (very warm).”</td></tr>
+    </tbody></table>
+  </section>
+
+  <section id="validate">
+    <h2><span class="chapter">08</span> Validate design and environment</h2>
+    <p>Structural validation and runtime validation answer different questions. Run both before generation.</p>
+    <pre><code>oneheart status
+oneheart validate compliment_effect
+oneheart doctor
+oneheart validate compliment_effect --check-env</code></pre>
+    <table><thead><tr><th>Check</th><th>What it catches</th><th>Typical response</th></tr></thead><tbody>
+      <tr><td><code>status</code></td><td>Current project phase, counts, and next actions</td><td>Continue from the returned checklist</td></tr>
+      <tr><td><code>validate</code></td><td>Missing frame, agents, treatments, measurements, or prefab mismatch</td><td>Repair the study definition</td></tr>
+      <tr><td><code>doctor</code></td><td>Python, Concordia, and EDSL availability</td><td>Activate or install the intended runtime</td></tr>
+      <tr><td><code>--check-env</code></td><td>Study readiness and runtime readiness together</td><td>Generate only after both pass</td></tr>
+    </tbody></table>
+    <p>Generated runners expect the Expected Parrot Concordia fork with EDSL support. If Concordia exists only as a checkout, the runner accepts <code>--concordia-src /path/to/concordia</code>.</p>
+  </section>
+
+  <section id="codegen">
+    <h2><span class="chapter">09</span> Generate, then inspect</h2>
+    <pre><code>oneheart codegen pilot compliment_effect</code></pre>
+    <div class="artifact-tree">.oneheart/
+├── studies/                 canonical study definitions
+└── generated/&lt;generation&gt;/ immutable provenance snapshot
+
+oneheart_jobs/compliment_effect/
+├── concordia_config.json   resolved machine-readable design
+├── prompts.md              exact prompts for this condition
+├── run_pilot.py            inspectable runner
+├── manifest.json           generation metadata
+└── README.md               execution notes</div>
+    <p>Read <code>prompts.md</code> before spending model calls. Confirm that the resolved premise is correct, every agent receives the intended context, every treatment has a level-specific instruction, and every measurement is unambiguous.</p>
+    <div class="callout warning"><strong>The prompt gate is deliberate.</strong> The runner refuses to start until the prompts are explicitly confirmed. Regeneration removes durable acknowledgement so changed prompts must be reviewed again.</div>
+  </section>
+
+  <section id="execute">
+    <h2><span class="chapter">10</span> Execute the pilot explicitly</h2>
+    <pre><code>python oneheart_jobs/compliment_effect/run_pilot.py --confirm-prompts</code></pre>
+    <p>For repeat runs of the same generation, create the acknowledgement file once and run without the flag:</p>
+    <pre><code>touch oneheart_jobs/compliment_effect/prompts.acknowledged
+python oneheart_jobs/compliment_effect/run_pilot.py</code></pre>
+    <p>The runner performs a model preflight, builds Concordia entities and the game master, runs the simulation, writes logs and transcripts, and uses EDSL to extract the configured measurements.</p>
+    <table><thead><tr><th>Runner option</th><th>Purpose</th></tr></thead><tbody>
+      <tr><td><code>--model</code> / <code>--service-name</code></td><td>Override the EDSL model or provider</td></tr>
+      <tr><td><code>--disable-remote-inference</code></td><td>Call the underlying provider rather than Expected Parrot remote inference</td></tr>
+      <tr><td><code>--disable-language-model</code></td><td>Exercise structure cheaply with Concordia’s no-LM backend; measurements are not substantive</td></tr>
+      <tr><td><code>--concordia-src</code></td><td>Use a local Concordia checkout</td></tr>
+      <tr><td><code>--output-dir</code></td><td>Choose a different artifact directory</td></tr>
+    </tbody></table>
+  </section>
+
+  <section id="record">
+    <h2><span class="chapter">11</span> Record provenance and export evidence</h2>
+    <p>A generated directory is working code; a run record connects what was generated to what actually ran. Preserve the generation ID returned by codegen and record seed and model metadata.</p>
+    <pre><code>oneheart run record compliment_effect \
+  --type pilot \
+  --generated &lt;generation_id&gt; \
+  --outputs oneheart_jobs/compliment_effect/outputs/pilot_summary.json \
+  --seed 42 \
+  --model gpt-5.4
+
+oneheart export outcomes --output .oneheart/exports/outcomes.csv
+
+oneheart export chat-html \
+  oneheart_jobs/compliment_effect/outputs/simulation_log.json \
+  --output writeup/compliment-chat.html</code></pre>
+    <p>Keep both forms of evidence: the transcript shows whether the social process was credible, while the outcome table supports comparisons across recorded runs.</p>
+  </section>
+
+  <section id="experiment">
+    <h2><span class="chapter">12</span> From one pilot to a comparison</h2>
+    <p>A treatment is a design object, but a generated pilot resolves one condition. Generate and run each arm deliberately, keeping the agents, setting, measurements, model policy, and analysis constant.</p>
+    <pre><code># For a two-level treatment, "first" selects the first declared level;
+# "midpoint" selects the second. Separate output directories avoid overwrites.
+oneheart codegen pilot compliment_effect --selector first \
+  --output-dir oneheart_jobs/compliment_arm
+oneheart codegen pilot compliment_effect --selector midpoint \
+  --output-dir oneheart_jobs/no_compliment_arm</code></pre>
+    <ol>
+      <li>Generate the compliment condition and inspect its resolved prompt.</li>
+      <li>Generate the neutral condition and verify that only the intended instruction changes.</li>
+      <li>Run multiple seeds within each arm; one run per arm cannot estimate variation.</li>
+      <li>Record every run and export a single outcome table.</li>
+      <li>Inspect manipulation checks and transcript excerpts before estimating treatment differences.</li>
+    </ol>
+    <figure><svg viewBox="0 0 760 260" role="img" aria-label="Two treatment arms with replicated runs and pooled analysis">
+      <defs><marker id="arrow2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#52685a"/></marker></defs><g font-family="Arial,sans-serif" text-anchor="middle"><rect x="20" y="92" width="140" height="70" rx="9" fill="#214d35"/><text x="90" y="121" fill="#fff" font-weight="700">Fixed study</text><text x="90" y="143" fill="#d5e9dc" font-size="13">same frame + agents</text><g fill="#edf7f1" stroke="#428a5f" stroke-width="2"><rect x="245" y="35" width="170" height="70" rx="9"/><rect x="245" y="155" width="170" height="70" rx="9"/></g><text x="330" y="64" font-weight="700">Compliment arm</text><text x="330" y="86" font-size="13">seeds 1 … n</text><text x="330" y="184" font-weight="700">Neutral arm</text><text x="330" y="206" font-size="13">seeds 1 … n</text><rect x="555" y="92" width="180" height="70" rx="9" fill="#fff8e8" stroke="#dc9f2f" stroke-width="2"/><text x="645" y="120" font-weight="700">Evidence table</text><text x="645" y="142" font-size="13">effects + uncertainty</text><g stroke="#52685a" stroke-width="2" marker-end="url(#arrow2)"><line x1="165" y1="115" x2="240" y2="78"/><line x1="165" y1="139" x2="240" y2="181"/><line x1="420" y1="74" x2="550" y2="115"/><line x1="420" y1="190" x2="550" y2="141"/></g></g></svg><figcaption>Replication within arms is what turns two anecdotes into an estimate of simulation variability.</figcaption></figure>
+  </section>
+
+  <section id="interpret">
+    <h2><span class="chapter">13</span> Interpret without overclaiming</h2>
+    <p>Simulation results characterize a configured model world. They do not automatically estimate how real people would behave. Interpretation should separate implementation validity, within-simulation evidence, and external validity.</p>
+    <table><thead><tr><th>Question</th><th>Evidence</th><th>Failure to watch for</th></tr></thead><tbody>
+      <tr><td>Did the treatment land?</td><td>Resolved prompts, opening turns, manipulation check</td><td>The level existed only as an inert label</td></tr>
+      <tr><td>Was the interaction credible?</td><td>Transcript and structured log</td><td>Narration, role leakage, repetitive or implausible dialogue</td></tr>
+      <tr><td>Was the outcome measured well?</td><td>Typed output and extraction prompt</td><td>Ambiguous scale or unsupported inference</td></tr>
+      <tr><td>Is the effect stable?</td><td>Replicates, seeds, agent/model variants</td><td>Reading causality from one trajectory</td></tr>
+      <tr><td>Does it generalize?</td><td>Human validation or empirical benchmarks</td><td>Treating model behavior as population truth</td></tr>
+    </tbody></table>
+    <div class="callout"><strong>A useful null result.</strong> If the manipulation check passes but outcomes match across arms, the run observed no difference. It still does not establish equivalence—especially with one run, one candidate, one interviewer, or a ceiling-bound outcome.</div>
+  </section>
+
+  <section id="reference">
+    <h2><span class="chapter">14</span> Command reference and recovery</h2>
+    <table><thead><tr><th>Command</th><th>Purpose</th></tr></thead><tbody>
+      <tr><td><code>oneheart status</code></td><td>Read project phase, counts, checklist, and next steps</td></tr>
+      <tr><td><code>oneheart doctor</code></td><td>Check Python, Concordia, and EDSL</td></tr>
+      <tr><td><code>oneheart docs list|show|search</code></td><td>Read bundled offline guidance</td></tr>
+      <tr><td><code>oneheart study …</code></td><td>Create, configure, inspect, list, or select a study</td></tr>
+      <tr><td><code>oneheart agent …</code></td><td>Add agents and stable attributes</td></tr>
+      <tr><td><code>oneheart treatment …</code></td><td>Add experimental factors and per-level instructions</td></tr>
+      <tr><td><code>oneheart measurement add</code></td><td>Define typed post-run extraction questions</td></tr>
+      <tr><td><code>oneheart validate</code></td><td>Check study readiness, optionally including environment</td></tr>
+      <tr><td><code>oneheart codegen pilot</code></td><td>Write provenance and an inspectable runnable copy</td></tr>
+      <tr><td><code>oneheart run record</code></td><td>Connect completed outputs to generation metadata</td></tr>
+      <tr><td><code>oneheart export …</code></td><td>Write outcome tables and chat artifacts</td></tr>
+    </tbody></table>
+    <pre><code># The recovery loop for humans and coding agents:
+oneheart status
+oneheart docs show workflow
+oneheart docs show study-design
+oneheart docs show codegen</code></pre>
+    <p>Prefer CLI mutations to hand-editing files under <code>.oneheart/studies/</code>. If a generated runner needs study-specific refinement, edit the working copy under <code>oneheart_jobs/</code>; leave the immutable provenance snapshot intact.</p>
+  </section>
+
+  <footer><strong>Social Simulation with OneHeart</strong><br>Built for reproducible, inspectable multi-agent research with Concordia and Expected Parrot EDSL.</footer>
+</article></main>
+<script>
+var nav=document.querySelector('nav'),toggle=document.querySelector('.nav-toggle');toggle.addEventListener('click',function(){var open=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'Hide tutorial contents':'Show tutorial contents'});nav.querySelectorAll('a[href^="#"]').forEach(function(link){link.addEventListener('click',function(){if(window.matchMedia('(max-width: 980px)').matches){nav.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.textContent='Show tutorial contents'}})});
+document.querySelectorAll('pre').forEach(function(pre){var b=document.createElement('button');b.className='copy';b.type='button';b.textContent='Copy';b.setAttribute('aria-label','Copy code');b.addEventListener('click',function(){navigator.clipboard.writeText(pre.querySelector('code').innerText).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1200)})});pre.appendChild(b)});
+function progress(){var d=document.documentElement,m=d.scrollHeight-d.clientHeight;document.getElementById('progress').style.width=(m?d.scrollTop/m*100:0)+'%'}document.addEventListener('scroll',progress,{passive:true});progress();
+</script>
+</body>
+</html>

@@ -3,6 +3,27 @@
 
 oneheart designs, validates, generates, records, and exports Concordia-backed multi-agent social simulations. The agent uses it to help the user define a study, agents, treatments, measurements, generated pilot code, run records, outcome exports, and chat/report artifacts for experiments where agent interactions are themselves the object of analysis.
 
+**Documentation:** [Read the rendered social-simulation tutorial](https://expectedparrot.github.io/oneheart/)
+or browse the [self-contained HTML source](docs/index.html).
+
+## Copy and paste into Codex or Claude Code
+
+```text
+Install OneHeart from GitHub with
+`pip install "git+https://github.com/expectedparrot/oneheart.git"`.
+Run `oneheart agent-start`, follow its state-aware checklist, and rerun it after
+material changes. Keep `.oneheart/` as the canonical study record. Inspect all
+generated prompts and code before execution, and stop for my approval before
+any paid remote inference. Never display or commit credentials.
+```
+
+For local development:
+
+```bash
+python -m pip install -e ".[dev]"
+pytest -q
+```
+
 ## When to use this
 <!-- id: oneheart/when-to-use -->
 
@@ -98,9 +119,9 @@ Canonical sequence:
 
 1. `oneheart init <path>` — initialize a project.
 2. `oneheart study create ...` — define the study and description.
-3. `oneheart study configure ...` — set premise, protocol, turns, and game master.
+3. `oneheart study set-interaction ...` — set premise, protocol, turns, and game master.
 4. `oneheart agent add ...` — define participating agents.
-5. `oneheart agent attribute set ...` — add systematic traits where needed.
+5. `oneheart agent attribute-set ...` — add systematic traits where needed.
 6. `oneheart treatment add ...` — define conditions or interventions.
 7. `oneheart measurement add ...` — define outcomes.
 8. `oneheart validate` — check study readiness and environment if requested.
@@ -128,7 +149,7 @@ Agent: "Agreement can be a direct measurement. Tone may need transcript labeling
 ```bash
 oneheart init negotiation_study --title "Compliment negotiation pilot"
 oneheart study create compliment_effect --title "Compliment effect" --description "Buyer-seller negotiation with opening compliment treatment"
-oneheart study configure compliment_effect --premise "A buyer and seller negotiate a service contract" --protocol "alternating dialogue" --max-turns 12 --game-master "neutral facilitator"
+oneheart study set-interaction compliment_effect --premise "A buyer and seller negotiate a service contract" --protocol ordered_dialogue --max-turns 12 --game-master dialogic
 oneheart agent add compliment_effect buyer --name "Buyer" --role "buyer" --goal "Reach a fair agreement"
 oneheart agent add compliment_effect seller --name "Seller" --role "seller" --goal "Protect margin while maintaining relationship"
 oneheart treatment add compliment_effect opening_compliment --scope study --type prompt --levels control,compliment
@@ -195,3 +216,7 @@ For full options, run `oneheart <subcommand> --help`.
 <!-- id: oneheart/json -->
 
 oneheart uses structured output unless `--human` is requested. Common recoverable failures include missing project state, invalid study IDs, incomplete study configuration, missing agents/treatments/measurements, environment check failures, and run-record paths that do not exist.
+
+## License
+
+OneHeart is released under the [MIT License](LICENSE).

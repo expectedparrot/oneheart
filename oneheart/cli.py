@@ -165,6 +165,47 @@ def validate_command(
         fail(command, project_from_ctx(ctx, require=False).root if project_from_ctx(ctx, require=False) else None, exc, human=ctx_opts(ctx).human)
 
 
+@app.command("agent-start")
+def agent_start_command(
+    ctx: typer.Context,
+    include_guide: bool = typer.Option(True, "--include-guide/--no-guide"),
+) -> None:
+    """Return state-aware instructions for an agent driving OneHeart."""
+    command = command_name(ctx)
+    try:
+        project = project_from_ctx(ctx, require=False)
+        studies = [] if project is None else [project.load_study(study_id) for study_id in project.study_ids()]
+        generated = 0 if project is None else len(list(project.generated_dir.glob("*")))
+        runs = 0 if project is None else len(list(project.runs_dir.glob("*")))
+        phase = infer_phase(project is not None, studies, generated, runs)
+        payload = {
+            "what_this_is": (
+                "`oneheart` is a study-definition and code-generation CLI for "
+                "Concordia-based social simulations."
+            ),
+            "project_exists": project is not None,
+            "state": {
+                "phase": phase,
+                "counts": {"studies": len(studies), "generated": generated, "runs": runs},
+                "checklist": checklist_for_phase(phase),
+            },
+            "primary_doc": "workflow",
+            "agent_guide": load_doc("agent-guide"),
+            "learn_more": {
+                "recommended_docs": [
+                    "overview", "workflow", "getting-started", "study-design",
+                    "environment", "codegen", "agent-guide",
+                ],
+                "commands": ["oneheart docs list", "oneheart docs show workflow", "oneheart status"],
+            },
+        }
+        if include_guide:
+            payload["guide"] = load_doc("workflow")
+        finish(command, project.root if project else None, data=payload, human=ctx_opts(ctx).human)
+    except Exception as exc:
+        fail(command, None, exc, human=ctx_opts(ctx).human)
+
+
 @docs_app.command("list")
 def docs_list(ctx: typer.Context) -> None:
     command = command_name(ctx)
