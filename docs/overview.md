@@ -12,8 +12,9 @@ agent can work through them incrementally instead of relying on one giant prompt
 - register agents, treatments, and measurements
 - validate the study structure
 - check whether the local Concordia runtime is usable
-- generate a pilot runner as inspectable Python code
-- record runs and export simple outcome tables
+- generate pilots and full condition grids as inspectable Python code
+- explicitly execute batches with checkpoints and bounded concurrency
+- record runs and export measured outcomes with conditions and status
 
 ## What It Is Not
 

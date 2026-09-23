@@ -5,6 +5,7 @@ from pathlib import Path
 from importlib import resources
 
 DOCS: dict[str, dict[str, str]] = {
+    "experiments": {"title": "Resumable Experiments", "summary": "Condition grids, repetitions, recovery, and measured outcomes.", "file": "experiments.md"},
     "overview": {"title": "Overview", "summary": "What oneheart is, when to use it, and what it does not do.", "file": "overview.md"},
     "getting-started": {"title": "Getting Started", "summary": "Initialize a project, define a study, and generate a first pilot.", "file": "getting-started.md"},
     "workflow": {"title": "Workflow", "summary": "How to move from project bootstrapping to pilot execution and review.", "file": "workflow.md"},

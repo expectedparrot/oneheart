@@ -94,3 +94,10 @@ A coding agent should:
 5. Run `oneheart doctor` before code generation if environment status is unclear
 6. After `codegen pilot`, read `prompts.md` and pass `--confirm-prompts` (or create the sentinel) before running
 7. Generate a pilot before trying to scale up the study
+
+## Full experiments
+
+After pilot review, use `oneheart codegen experiment <study> --repetitions 2`,
+inspect its manifest with `oneheart experiment run <manifest>`, and execute with
+`--execute --confirm-prompts` within the authorized inference budget. See
+`oneheart docs show experiments` for recovery and measurement exports.

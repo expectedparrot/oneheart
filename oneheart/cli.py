@@ -12,10 +12,11 @@ from .transcript import PLACEHOLDER as CHAT_PLACEHOLDER
 from .transcript import embed_chat, extract_turns_from_log, render_transcript_html
 from .docs import DOCS, load_doc, search_docs
 from .env import check_environment
-from .errors import EnvironmentError, GenerationError, NotFound, OneHeartError, UserError, ValidationError
+from .errors import RunError, EnvironmentError, GenerationError, NotFound, OneHeartError, UserError, ValidationError
 from .output import fail, finish
 from .project import Project, create_project, empty_study, find_project, record_run, slugify, update_derived, utc_now
 from .workflow import checklist_for_phase, infer_phase, validate_study
+from .experiments import generate_experiment, run_experiment
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 study_app = typer.Typer(no_args_is_help=True)
@@ -26,6 +27,7 @@ docs_app = typer.Typer(no_args_is_help=True)
 codegen_app = typer.Typer(no_args_is_help=True)
 run_app = typer.Typer(no_args_is_help=True)
 export_app = typer.Typer(no_args_is_help=True)
+experiment_app = typer.Typer(no_args_is_help=True)
 
 
 class CliContext:
@@ -53,6 +55,14 @@ def ctx_opts(ctx: typer.Context) -> CliContext:
 
 def project_from_ctx(ctx: typer.Context, require: bool = True) -> Project | None:
     return find_project(override=ctx_opts(ctx).project, require=require)
+
+
+def run_status_counts(project: Project) -> dict:
+    counts = {}
+    for path in project.runs_dir.glob("*/meta.json"):
+        state = json.loads(path.read_text()).get("status", "recorded")
+        counts[state] = counts.get(state, 0) + 1
+    return counts
 
 
 def command_name(ctx: typer.Context) -> str:
@@ -125,6 +135,7 @@ def status_command(ctx: typer.Context) -> None:
                     "runs": len(list(project.runs_dir.glob("*"))),
                 },
                 "default_study": project.load_default_study(),
+                "run_status_counts": run_status_counts(project),
                 "environment": environment,
             },
             next_steps=[{"label": "See the workflow", "command": "oneheart docs show workflow"}],
@@ -188,13 +199,14 @@ def agent_start_command(
                 "phase": phase,
                 "counts": {"studies": len(studies), "generated": generated, "runs": runs},
                 "checklist": checklist_for_phase(phase),
+                "run_status_counts": run_status_counts(project) if project else {},
             },
             "primary_doc": "workflow",
             "agent_guide": load_doc("agent-guide"),
             "learn_more": {
                 "recommended_docs": [
                     "overview", "workflow", "getting-started", "study-design",
-                    "environment", "codegen", "agent-guide",
+                    "environment", "codegen", "experiments", "agent-guide",
                 ],
                 "commands": ["oneheart docs list", "oneheart docs show workflow", "oneheart status"],
             },
@@ -388,8 +400,8 @@ def treatment_add(
 ) -> None:
     command = command_name(ctx)
     try:
-        if scope not in {"study", "agent", "environment"}:
-            raise UserError("Unsupported scope.", {"scope": scope}, "Use study, agent, or environment.")
+        if scope not in {"study", "agent", "environment", "team"}:
+            raise UserError("Unsupported scope.", {"scope": scope}, "Use study, agent, team, or environment.")
         if type_ not in {"categorical", "ordinal", "binary", "numeric"}:
             raise UserError("Unsupported treatment type.", {"type": type_}, "Use categorical, ordinal, binary, or numeric.")
         parsed_levels = [item.strip() for item in levels.split(",") if item.strip()]
@@ -426,6 +438,7 @@ def treatment_level_set(
     treatment_id: str,
     level: str,
     instruction: str = typer.Option(..., "--instruction"),
+    agent_id: str | None = typer.Option(None, "--agent", help="Target agent for a team treatment level."),
 ) -> None:
     command = command_name(ctx)
     try:
@@ -441,7 +454,14 @@ def treatment_level_set(
                 {"treatment": tid, "level": level, "declared_levels": treatment["levels"]},
                 "Use one of the declared levels, or recreate the treatment with the desired levels.",
             )
-        treatment.setdefault("level_instructions", {})[level] = instruction
+        if treatment["scope"] == "team":
+            if not agent_id or slugify(agent_id) not in {a["id"] for a in study["agents"]}:
+                raise UserError("Team treatments require an existing --agent.")
+            treatment.setdefault("agent_level_instructions", {}).setdefault(level, {})[slugify(agent_id)] = instruction
+        else:
+            if agent_id:
+                raise UserError("--agent on level-set is only supported for team treatments.")
+            treatment.setdefault("level_instructions", {})[level] = instruction
         project.save_study(update_derived(study))
         finish(
             command,
@@ -450,7 +470,8 @@ def treatment_level_set(
                 "study": study["id"],
                 "treatment_id": tid,
                 "level": level,
-                "level_instructions": treatment["level_instructions"],
+                "level_instructions": treatment.get("level_instructions", {}),
+                "agent_level_instructions": treatment.get("agent_level_instructions", {}),
             },
             human=ctx_opts(ctx).human,
         )
@@ -523,6 +544,62 @@ def codegen_pilot(
         finish(command, project.root, data=result, artifacts={"job_dir": result["output_dir"]}, warnings=warnings, next_steps=[{"label": "Run the pilot", "command": result["run_command"]}], human=ctx_opts(ctx).human)
     except Exception as exc:
         fail(command, project_from_ctx(ctx, require=False).root if project_from_ctx(ctx, require=False) else None, exc, human=ctx_opts(ctx).human)
+
+
+@codegen_app.command("experiment")
+def codegen_experiment(
+    ctx: typer.Context,
+    study_id: str | None = typer.Argument(None),
+    repetitions: int = typer.Option(2, "--repetitions", min=1),
+    output_dir: Path | None = typer.Option(None, "--output-dir"),
+    max_runs: int = typer.Option(256, "--max-runs", min=1),
+    check_env: bool = typer.Option(True, "--check-env/--no-check-env"),
+) -> None:
+    project = None
+    try:
+        project = project_from_ctx(ctx)
+        study = project.load_study(resolve_study_id(project, study_id))
+        issues, warnings = validate_study(study)
+        if issues:
+            raise ValidationError("Study is not ready for experiment generation.", {"issues": issues})
+        environment = check_environment() if check_env else {"status": "ok"}
+        target = output_dir or project.root / "oneheart_jobs" / (study["id"] + "_experiment")
+        result = generate_experiment(project, study, target, repetitions, environment, max_runs)
+        warnings.append({"code": "INDEPENDENCE_UNVERIFIED", "message": "Repetition IDs do not guarantee independent model calls; inspect cache/seed behavior."})
+        finish(command_name(ctx), project.root, data=result, warnings=warnings, human=ctx_opts(ctx).human)
+    except Exception as exc:
+        fail(command_name(ctx), project.root if project else None, exc, human=ctx_opts(ctx).human)
+
+
+@experiment_app.command("run")
+def experiment_run(
+    ctx: typer.Context,
+    manifest: Path,
+    execute: bool = typer.Option(False, "--execute"),
+    confirm_prompts: bool = typer.Option(False, "--confirm-prompts"),
+    workers: int = typer.Option(1, "--workers", min=1, max=32),
+    model: str | None = typer.Option(None, "--model"),
+    service_name: str | None = typer.Option(None, "--service-name"),
+    disable_remote_inference: bool = typer.Option(False, "--disable-remote-inference"),
+    disable_language_model: bool = typer.Option(False, "--disable-language-model"),
+    concordia_src: Path | None = typer.Option(None, "--concordia-src"),
+    retry_failed_measurements: bool = typer.Option(False, "--retry-failed-measurements"),
+) -> None:
+    project = None
+    try:
+        project = project_from_ctx(ctx)
+        result = run_experiment(
+            project, manifest, execute=execute, confirm_prompts=confirm_prompts, workers=workers,
+            model=model, service_name=service_name, disable_remote_inference=disable_remote_inference,
+            disable_language_model=disable_language_model, concordia_src=concordia_src,
+            retry_failed_measurements=retry_failed_measurements,
+        )
+        if execute and (result['counts']['failed'] or result['counts']['pending']):
+            raise RunError("Experiment is incomplete; completed stages were preserved.", result,
+                           "Inspect attempt logs, fix the failure, and rerun the same command to resume.")
+        finish(command_name(ctx), project.root, data=result, human=ctx_opts(ctx).human)
+    except Exception as exc:
+        fail(command_name(ctx), project.root if project else None, exc, human=ctx_opts(ctx).human)
 
 
 @run_app.command("record")
@@ -675,6 +752,7 @@ app.add_typer(measurement_app, name="measurement")
 app.add_typer(codegen_app, name="codegen")
 app.add_typer(run_app, name="run")
 app.add_typer(export_app, name="export")
+app.add_typer(experiment_app, name="experiment")
 
 
 def main() -> None:

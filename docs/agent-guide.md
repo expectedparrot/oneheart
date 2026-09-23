@@ -7,7 +7,7 @@ This document is for coding agents using `oneheart`.
 Always start with:
 
 ```bash
-oneheart status
+oneheart agent-start
 ```
 
 That payload tells you:
@@ -39,9 +39,10 @@ Before running `oneheart codegen pilot`, check:
 
 ## During Execution
 
-Generated code is not sacred. If the working copy needs refinement for a specific study,
-edit `oneheart_jobs/<study>/run_pilot.py`, not the provenance snapshot under
-`.oneheart/generated/`.
+Pilot working copies can be inspected and customized. Batch execution checks the
+generated files against their provenance snapshot, so use a new generation when
+the study changes. Never edit `.oneheart/generated/` to bypass that check.
+Read `oneheart docs show experiments` before running a full grid.
 
 ## When To Stop And Ask
 

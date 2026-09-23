@@ -25,6 +25,14 @@ def validate_study(study: dict, check_env: bool = False) -> tuple[list[dict], li
     for treatment in study.get("treatments", []):
         if len(treatment.get("levels", [])) < 2:
             issues.append({"code": "INVALID_TREATMENT_LEVELS", "message": f"Treatment '{treatment['id']}' must have at least two levels."})
+        if treatment.get("scope") == "team":
+            instructions = treatment.get("agent_level_instructions", {})
+            missing = [f"{level}:{agent['id']}" for level in treatment.get("levels", [])
+                       for agent in study["agents"] if not instructions.get(level, {}).get(agent['id'])]
+            if missing:
+                issues.append({"code": "INCOMPLETE_TEAM_TREATMENT", "message":
+                               f"Team treatment '{treatment['id']}' needs an instruction for every level/agent: {', '.join(missing)}. Use treatment level-set --agent."})
+            continue
         level_instructions = treatment.get("level_instructions") or {}
         missing = [level for level in treatment.get("levels", []) if not level_instructions.get(level)]
         if missing:
@@ -85,7 +93,7 @@ def infer_phase(project_exists: bool, studies: list[dict], generated_count: int,
         return "ready-for-pilot"
     if run_count == 0:
         return "pilot-generated"
-    return "pilot-reviewed"
+    return "runs-recorded"
 
 
 def checklist_for_phase(phase: str) -> list[str]:
@@ -99,4 +107,4 @@ def checklist_for_phase(phase: str) -> list[str]:
         return ["Run validate.", "Generate pilot artifacts.", "Inspect generated config and script."]
     if phase == "pilot-generated":
         return ["Run the pilot script.", "Record the run outputs."]
-    return ["Review pilot outputs.", "Add treatments or generate an experiment later."]
+    return ["Review saved outputs and manipulation checks.", "Use codegen experiment to generate conditions and repetitions.", "Inspect experiment run without --execute before paid execution.", "Export measured outcomes after recording runs."]
