@@ -6,7 +6,7 @@ oneheart designs, validates, generates, records, and exports Concordia-backed mu
 **Documentation:** [Read the rendered social-simulation tutorial](https://expectedparrot.github.io/oneheart/)
 or browse the [self-contained HTML source](docs/index.html).
 
-Planning a study with Oneheart? Read the [workflow guide](oneheart/docs_content/agent-guide.md) before drafting the plan. It is available before installation.
+Run `oneheart guide` for the workflow and `oneheart next` in the project directory for the next step. The [workflow guide](oneheart/docs_content/agent-guide.md) is also available before installation.
 
 ## Copy and paste into Codex or Claude Code
 
