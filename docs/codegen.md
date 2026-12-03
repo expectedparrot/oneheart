@@ -51,8 +51,12 @@ The generated runner:
 6. runs `sim.play()`
 7. writes a structured log as JSON and HTML
 8. writes a plain-text transcript
-9. extracts the configured measurements from the transcript using EDSL
-10. writes `pilot_summary.json`
+9. extracts and checkpoints each configured measurement using EDSL, validating its declared type
+10. writes `pilot_summary.json` and a completion checkpoint
+
+Rerunning the same generated pilot resumes incomplete stages. A failed extraction
+does not rerun the saved conversation. See `oneheart docs show experiments` for
+recovery, explicit re-extraction, and batch execution.
 
 ## Why The Generated File Matters
 

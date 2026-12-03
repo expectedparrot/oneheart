@@ -65,7 +65,7 @@ def test_docs_list_and_show(tmp_path: Path) -> None:
     project = tmp_path / "studyproj"
     listed = invoke(["docs", "list"], project)
     topics = {topic["topic"] for topic in listed["data"]["topics"]}
-    assert {"overview", "workflow", "codegen", "environment", "study-design", "agent-guide"}.issubset(topics)
+    assert {"overview", "workflow", "codegen", "environment", "study-design", "agent-guide", "experiments"}.issubset(topics)
     shown = invoke(["docs", "show", "workflow"], project)
     assert "workflow" in shown["data"]["topic"]
 
@@ -130,6 +130,11 @@ def test_run_record_and_export(tmp_path: Path, monkeypatch) -> None:
         ],
     })
     generated = invoke(["codegen", "pilot", "hiring_negotiation"], project)["data"]["generation_id"]
+    (project / "outputs").mkdir()
+    (project / "outputs/pilot_summary.json").write_text(json.dumps({
+        "study_id": "hiring_negotiation", "status": "complete", "selected_condition": {"competing_offer": "true"},
+        "measurements": [{"id": "accepted_salary", "response_type": "numeric", "value": 85000}],
+    }))
     recorded = invoke(["run", "record", "hiring_negotiation", "--type", "pilot", "--generated", generated, "--outputs", "outputs/pilot_summary.json", "--seed", "42", "--model", "gpt-5.4"], project)
     assert recorded["data"]["run_id"].startswith("pilot_")
     exported = invoke(["export", "outcomes"], project)
@@ -138,3 +143,7 @@ def test_run_record_and_export(tmp_path: Path, monkeypatch) -> None:
     rows = list(csv.DictReader(csv_path.open(encoding="utf-8")))
     assert len(rows) == 1
     assert rows[0]["study_id"] == "hiring_negotiation"
+
+    assert rows[0]["measurement_id"] == "accepted_salary"
+    assert float(rows[0]["value"]) == 85000
+    assert rows[0]["condition.competing_offer"] == "true"

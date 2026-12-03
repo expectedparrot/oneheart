@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "oneheart"
-version = "0.1.0"
+version = "0.2.0"
 description = "JSON-first CLI for Concordia simulation studies"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -23,11 +23,16 @@ classifiers = [
 ]
 dependencies = [
   "typer>=0.12",
-  "pyyaml>=6.0"
+  "pyyaml>=6.0",
+  "filelock>=3.13"
 ]
 
 [project.optional-dependencies]
 dev = ["pytest"]
+runtime = [
+  "gdm-concordia[edsl] @ git+https://github.com/expectedparrot/concordia.git@085de7bb13caedfed7f62a8803c65059498f7497",
+  "edsl @ git+https://github.com/expectedparrot/edsl.git@dd1825292afc448ebf86c1fed1c185c93bb84da9",
+]
 
 [project.scripts]
 oneheart = "oneheart.cli:main"

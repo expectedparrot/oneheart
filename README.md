@@ -26,6 +26,46 @@ python -m pip install -e ".[dev]"
 pytest -q
 ```
 
+For execution, use Python 3.12+ and install the tested runtime extra:
+
+```bash
+python -m pip install 'oneheart[runtime] @ git+https://github.com/expectedparrot/oneheart.git'
+```
+
+The runtime extra pins compatible Concordia and EDSL revisions, including the
+Concordia numeric-response fix. The older EDSL 1.0.8 PyPI release pins a Typer
+version incompatible with this CLI; installing the packages separately can
+silently downgrade Typer. Install the runtime extra in one resolution.
+
+## Full experiments and recovery
+
+After reviewing a pilot:
+
+```bash
+oneheart codegen experiment my_study --repetitions 2
+# Inspect without making model calls:
+oneheart experiment run oneheart_jobs/my_study_experiment/experiment.json
+# After prompt review and cost authorization:
+oneheart experiment run oneheart_jobs/my_study_experiment/experiment.json \
+  --execute --confirm-prompts --workers 4
+oneheart export outcomes --output outcomes.csv
+```
+
+The generated grid covers every treatment combination and repetition.
+Team-scoped treatments assign different instructions to each member within one
+condition, supporting coordinated profiles such as one strong communicator and
+two weak communicators without a full cross of independent traits. Each run
+saves its conversation before extracting measurements, checkpoints successful
+stages, and retains attempt logs. Repeating the execution command resumes
+unfinished work; it does not rerun completed conversations. New scheduling stops
+on the first failure. Missing or corrupted artifacts fail explicitly.
+
+Outcome exports contain measured values, conditions, repetitions, and status.
+Failed and pending runs remain visible. `--disable-language-model` uses separate
+smoke outputs and never claims measured outcomes. Repetition IDs alone do not
+guarantee independent samples; verify backend caching and effective seed support.
+Read `oneheart docs show experiments` for the full contract.
+
 ## When to use this
 <!-- id: oneheart/when-to-use -->
 
@@ -154,7 +194,7 @@ oneheart study create compliment_effect --title "Compliment effect" --descriptio
 oneheart study set-interaction compliment_effect --premise "A buyer and seller negotiate a service contract" --protocol ordered_dialogue --max-turns 12 --game-master dialogic
 oneheart agent add compliment_effect buyer --name "Buyer" --role "buyer" --goal "Reach a fair agreement"
 oneheart agent add compliment_effect seller --name "Seller" --role "seller" --goal "Protect margin while maintaining relationship"
-oneheart treatment add compliment_effect opening_compliment --scope study --type prompt --levels control,compliment
+oneheart treatment add compliment_effect opening_compliment --scope study --type categorical --levels control,compliment
 oneheart measurement add compliment_effect agreement --kind outcome --response-type boolean --agent buyer --prompt "Did the negotiation reach agreement?"
 oneheart validate compliment_effect --check-env
 oneheart codegen pilot compliment_effect --output-dir oneheart_jobs/compliment_effect
@@ -166,12 +206,12 @@ Output: validated study state and generated Concordia pilot code.
 <!-- id: oneheart/example-record-export -->
 
 ```bash
-oneheart run record --type pilot --generated oneheart_jobs/compliment_effect --outputs oneheart_jobs/compliment_effect/outputs/results.json --seed 42
+oneheart run record compliment_effect --type pilot --generated oneheart_jobs/compliment_effect --outputs oneheart_jobs/compliment_effect/outputs/pilot_summary.json --seed 42
 oneheart export outcomes --output .oneheart/exports/outcomes.csv
-oneheart export chat-html oneheart_jobs/compliment_effect/outputs/log.json --output writeup/negotiation_chat.html
+oneheart export chat-html oneheart_jobs/compliment_effect/outputs/simulation_log.json --output writeup/negotiation_chat.html
 ```
 
-Output: run metadata, outcome CSV, and an HTML chat artifact for review or reporting.
+Output: run metadata, measured-outcome CSV, and an HTML chat artifact for review or reporting.
 
 ## Quick command reference
 <!-- id: oneheart/commands -->
@@ -188,7 +228,9 @@ For full options, run `oneheart <subcommand> --help`.
 | `oneheart agent ...` | Add agents and attributes. |
 | `oneheart treatment ...` | Define treatment variations. |
 | `oneheart measurement ...` | Define outcomes or observations. |
-| `oneheart codegen pilot` | Generate Concordia pilot code. |
+| `oneheart codegen pilot` | Generate a resumable pilot. |
+| `oneheart codegen experiment` | Generate treatment combinations and repetitions. |
+| `oneheart experiment run` | Inspect or explicitly execute/resume a batch. |
 | `oneheart run record` | Record completed generated runs. |
 | `oneheart export outcomes` | Export outcome data. |
 | `oneheart export chat-html` | Convert simulation logs to chat HTML. |

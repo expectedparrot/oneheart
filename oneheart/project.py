@@ -189,14 +189,43 @@ def update_derived(study: dict) -> dict:
 
 
 def record_run(project: Project, payload: dict) -> Path:
-    run_id = payload["id"]
+    from .runtime import atomic_json, read_json
+    from .outcomes import validate_summary
+
+    run_id = slugify(payload["id"])
     run_dir = project.runs_dir / run_id
     if run_dir.exists():
-        raise RunError(
-            f"Run '{run_id}' already exists.",
-            {"run": run_id},
-            "Use a different id or omit `--id` and let oneheart generate one.",
-        )
+        raise RunError(f"Run '{run_id}' already exists.", {"run": run_id},
+                       "Use a different id or omit --id.")
+    generated = Path(payload["generated_artifact_id"])
+    source = project.generated_dir / generated
+    if not source.is_dir():
+        source = generated if generated.is_absolute() else project.root / generated
+    manifest_path = source / 'manifest.json'
+    if not manifest_path.is_file() or read_json(manifest_path).get('study_id') != payload['study_id']:
+        raise RunError('Generated artifact does not match the recorded study.', {'generated': str(generated)})
+    paths = [Path(value) if Path(value).is_absolute() else project.root / value
+             for value in payload.get("output_paths", [])]
+    if not paths or any(not path.is_file() for path in paths):
+        raise RunError("Run outputs must exist before recording.",
+                       {"paths": [str(path) for path in paths]})
+    summary = None
+    for path in paths:
+        if path.suffix == '.json':
+            candidate = read_json(path)
+            if isinstance(candidate, dict) and 'measurements' in candidate:
+                if summary is not None:
+                    raise RunError('Record one simulation summary per run.')
+                validate_summary(candidate, payload['study_id'])
+                summary = candidate
+    payload = {**payload, 'id': run_id, 'output_paths': [str(p.resolve()) for p in paths]}
     run_dir.mkdir(parents=True, exist_ok=False)
-    (run_dir / "meta.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    if summary is not None:
+        atomic_json(run_dir / 'summary.json', summary)
+        payload.update(summary_path=str(run_dir / 'summary.json'),
+                       status=summary.get('status', 'recorded'),
+                       selected_condition=summary.get('selected_condition', {}),
+                       repetition=summary.get('repetition'),
+                       model=summary.get('model_name') or payload.get('model'))
+    atomic_json(run_dir / 'meta.json', payload)
     return run_dir

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import csv
 import json
 from pathlib import Path
+from uuid import uuid4
 
 from .errors import EnvironmentError, GenerationError
 from .project import Project, sha256_text, utc_now
@@ -42,12 +42,15 @@ def _resolved_agent_payload(study: dict, selected_condition: dict) -> list[dict]
             treatment = treatment_map.get(treatment_id)
             if treatment is None:
                 continue
-            if treatment.get("scope") == "agent" and treatment.get("target") == agent["id"]:
+            if treatment.get("scope") == "team" or (treatment.get("scope") == "agent" and treatment.get("target") == agent["id"]):
                 visibility = "public" if treatment.get("public", True) else "private"
-                instruction = (treatment.get("level_instructions") or {}).get(value)
+                if treatment.get("scope") == "team":
+                    instruction = treatment.get("agent_level_instructions", {}).get(value, {}).get(agent["id"])
+                else:
+                    instruction = (treatment.get("level_instructions") or {}).get(value)
                 if instruction:
                     context_lines.append(
-                        f"Experimental treatment ({visibility}) — {treatment_id}={value}: {instruction}"
+                        f"Context ({visibility}): {instruction}"
                     )
                 else:
                     fallback = treatment.get("description") or "(no behavioral description provided)"
@@ -134,7 +137,7 @@ def _resolved_premise(study: dict, selected_condition: dict) -> str:
         if treatment.get("scope") in {"environment", "study"}:
             instruction = (treatment.get("level_instructions") or {}).get(value)
             if instruction:
-                lines.append(f"Experimental condition — {treatment['id']}={value}: {instruction}")
+                lines.append(f"Scenario context: {instruction}")
             else:
                 fallback = treatment.get("description", "")
                 lines.append(f"Experimental condition: {treatment['id']}={value}. {fallback}".strip())
@@ -350,7 +353,8 @@ def _extract_measurements(config: dict, transcript: str, model_name: str, servic
             f"Response type: {measurement['response_type']}\\n"
             f"Target agent: {measurement['agent']}\\n"
             f"Instruction: {measurement['prompt']}\\n\\n"
-            "Return only the answer, with no explanation.\\n\\n"
+            "Return only the answer, with no explanation. For numeric values use a finite number without units; "
+            "for booleans use true or false. If the transcript does not establish the answer, return null; do not guess.\\n\\n"
             "Transcript:\\n"
             f"{transcript}"
         )
@@ -383,62 +387,51 @@ def main() -> None:
         action="store_true",
         help="Confirm you have reviewed prompts.md. Otherwise the runner refuses to start unless a sibling prompts.acknowledged sentinel exists.",
     )
+    parser.add_argument("--retry-failed-measurements", action="store_true", help="Explicitly re-extract failed measurements; keep successful values and the conversation.")
     args = parser.parse_args()
 
     prompts_path = Path(__file__).with_name("prompts.md")
     _require_prompts_confirmed(prompts_path, args.confirm_prompts)
     _require_runtime(args.concordia_src)
     config = _load_config()
+    from oneheart.runtime import digest, execute_run
     model_name = args.model or config["model_defaults"]["default_model"]
-    if not args.disable_language_model:
-        _preflight_model(
-            model_name=model_name,
-            service_name=args.service_name,
-            disable_remote_inference=args.disable_remote_inference,
-        )
-    sim = _build_simulation(config, argparse.Namespace(**{
-        "model": model_name,
-        "service_name": args.service_name,
+    settings = {
+        "model": model_name, "service_name": args.service_name,
         "disable_remote_inference": args.disable_remote_inference,
         "disable_language_model": args.disable_language_model,
-    }))
-
-    output_dir = Path(args.output_dir) if args.output_dir else Path(__file__).with_name("outputs")
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    log = sim.play()
-    transcript = _build_transcript(log, config)
-    measurements = []
-    if not args.disable_language_model and config.get("measurements"):
-        measurements = _extract_measurements(
-            config,
-            transcript,
-            model_name=model_name,
-            service_name=args.service_name,
-            disable_remote_inference=args.disable_remote_inference,
-        )
-
-    json_path = output_dir / "simulation_log.json"
-    html_path = output_dir / "simulation_results.html"
-    transcript_path = output_dir / "transcript.txt"
-    summary_path = output_dir / "pilot_summary.json"
-
-    json_path.write_text(log.to_json() + "\\n", encoding="utf-8")
-    html_path.write_text(log.to_html(title=f"OneHeart Pilot: {config['study_id']}"), encoding="utf-8")
-    transcript_path.write_text(transcript + "\\n", encoding="utf-8")
-    summary = {
-        "study_id": config["study_id"],
-        "selected_condition": config["selected_condition"],
-        "model_name": model_name,
-        "service_name": args.service_name,
-        "output_dir": str(output_dir),
-        "log_json": str(json_path),
-        "log_html": str(html_path),
-        "transcript": str(transcript_path),
-        "measurements": measurements,
+        "concordia_src": str(Path(args.concordia_src).resolve()) if args.concordia_src else None,
     }
-    summary_path.write_text(json.dumps(summary, indent=2) + "\\n", encoding="utf-8")
-    print(json.dumps({"status": "ok", "summary_path": str(summary_path), "measurement_count": len(measurements)}, indent=2))
+    output_dir = Path(args.output_dir) if args.output_dir else Path(__file__).with_name("outputs")
+
+    def simulate():
+        if not args.disable_language_model:
+            _preflight_model(model_name, args.service_name, args.disable_remote_inference)
+        sim = _build_simulation(config, argparse.Namespace(**{
+            "model": model_name, "service_name": args.service_name,
+            "disable_remote_inference": args.disable_remote_inference,
+            "disable_language_model": args.disable_language_model,
+        }))
+        return sim.play()
+
+    def render(raw_log):
+        from concordia.utils.structured_logging import SimulationLog
+        log = SimulationLog.from_json(raw_log)
+        return _build_transcript(log, config), log.to_html(title=f"OneHeart: {config['study_id']}")
+
+    def measure(spec, transcript):
+        result = _extract_measurements(
+            {**config, "measurements": [spec]}, transcript, model_name,
+            args.service_name, args.disable_remote_inference,
+        )
+        return result[0]["value"]
+
+    summary = execute_run(config, settings, output_dir, simulate=simulate,
+                          render=render, measure=measure,
+                          runner_hash=digest(Path(__file__).read_bytes()),
+                          retry_failed_measurements=args.retry_failed_measurements)
+    print(json.dumps({"status": "ok", "summary_path": str(output_dir / "pilot_summary.json"),
+                      "measurement_count": len(summary["measurements"])}, indent=2))
 
 
 if __name__ == "__main__":
@@ -446,7 +439,8 @@ if __name__ == "__main__":
 """
 
 
-def generate_pilot(project: Project, study: dict, output_dir: Path, selector: str, environment: dict) -> dict:
+def generate_pilot(project: Project, study: dict, output_dir: Path, selector: str, environment: dict,
+                   *, condition: dict | None = None, run_id: str | None = None, repetition: int | None = None) -> dict:
     if environment["status"] != "ok":
         raise EnvironmentError(
             "Generated Concordia runners require an EDSL-compatible Concordia environment, but the current environment is not ready.",
@@ -457,16 +451,19 @@ def generate_pilot(project: Project, study: dict, output_dir: Path, selector: st
             "Run `oneheart doctor` and install or activate the required Concordia environment before rerunning codegen.",
         )
 
-    generation_id = f"gen_{utc_now().replace(':', '').replace('-', '')}_{study['id']}"
+    generation_id = f"gen_{uuid4().hex}_{study['id']}"
     generated_root = project.generated_dir / generation_id
     generated_root.mkdir(parents=True, exist_ok=False)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    selected = _selected_condition(study, selector)
+    output_dir = output_dir.resolve()
+    selected = condition if condition is not None else _selected_condition(study, selector)
     resolved_agents = _resolved_agent_payload(study, selected)
     resolved_premise = _resolved_premise(study, selected)
     config = {
         "study_id": study["id"],
+        "run_id": run_id,
+        "repetition": repetition,
         "title": study["title"],
         "description": study["description"],
         "interaction": study["interaction"],
@@ -484,14 +481,12 @@ def generate_pilot(project: Project, study: dict, output_dir: Path, selector: st
 Study: `{study['id']}`
 
 This directory contains generated pilot artifacts. The runner expects an EDSL-compatible
-Concordia environment with importable `concordia` and `edsl` packages.
+Concordia environment with importable `oneheart`, `concordia` and `edsl` packages.
 
-The original social-simulation skill expected the Expected Parrot Concordia fork:
+Install the tested dependencies on Python 3.12+ using OneHeart's `runtime` extra:
 
 ```bash
-git clone git@github.com:expectedparrot/concordia.git
-cd concordia
-pip install -e ".[edsl]"
+python -m pip install 'oneheart[runtime] @ git+https://github.com/expectedparrot/oneheart.git'
 ```
 
 If Concordia is not installed as a package but you have a local checkout, you can point the
@@ -500,10 +495,10 @@ runner at it with `--concordia-src /path/to/concordia`.
 Run:
 
 ```bash
-python run_pilot.py
+python run_pilot.py --confirm-prompts
 
 # or, if Concordia only exists as a source checkout
-python run_pilot.py --concordia-src /path/to/concordia
+python run_pilot.py --confirm-prompts --concordia-src /path/to/concordia
 ```
 """
 
@@ -533,7 +528,7 @@ python run_pilot.py --concordia-src /path/to/concordia
             "environment_status": environment["status"],
         },
         "files": [{"path": name, "sha256": sha256_text(text)} for name, text in files.items()],
-        "copied_to": str(output_dir.relative_to(project.root)),
+        "copied_to": str(output_dir),
     }
     manifest_text = json.dumps(manifest, indent=2) + "\n"
     (generated_root / "manifest.json").write_text(manifest_text, encoding="utf-8")
@@ -548,27 +543,5 @@ python run_pilot.py --concordia-src /path/to/concordia
 
 
 def export_outcomes(project: Project, output_path: Path) -> dict:
-    rows = []
-    for run_dir in sorted(project.runs_dir.glob("*")):
-        meta_file = run_dir / "meta.json"
-        if not meta_file.exists():
-            continue
-        meta = json.loads(meta_file.read_text(encoding="utf-8"))
-        row = {
-            "run_id": meta["id"],
-            "study_id": meta["study_id"],
-            "run_type": meta["run_type"],
-            "model": meta.get("model"),
-            "seed": meta.get("seed"),
-            "generated_artifact_id": meta.get("generated_artifact_id"),
-        }
-        for idx, value in enumerate(meta.get("output_paths", []), start=1):
-            row[f"output_{idx}"] = value
-        rows.append(row)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    fieldnames = sorted({key for row in rows for key in row.keys()}) if rows else ["run_id", "study_id", "run_type"]
-    with output_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(rows)
-    return {"path": str(output_path), "rows": len(rows)}
+    from .outcomes import export_outcomes as export
+    return export(project, output_path)

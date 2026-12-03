@@ -20,6 +20,8 @@ Current command groups:
 - `oneheart treatment level-set`
 - `oneheart measurement add`
 - `oneheart codegen pilot`
+- `oneheart codegen experiment`
+- `oneheart experiment run`
 - `oneheart run record`
 - `oneheart export outcomes`
 
@@ -42,7 +44,7 @@ oneheart treatment level-set <study_id> <treatment_id> <level> \
   `treatment add`).
 - For `agent`-scoped treatments the instruction is injected into the target
   agent's resolved system prompt under the line
-  `Experimental treatment (private|public) — <id>=<level>: <instruction>`.
+  `Context (private|public): <instruction>`.
 - For `environment` / `study` scope it is injected into the simulation premise.
 - Without an instruction, codegen falls back to bare `key=value` and
   `prompts.md` flags the missing instruction with a warning.
@@ -57,3 +59,11 @@ oneheart treatment level-set <study_id> <treatment_id> <level> \
 - `--concordia-src <path>` — point the runner at a local Concordia checkout if
   the package is not installed.
 - `--output-dir <path>` — write run artifacts elsewhere.
+
+See `oneheart docs show experiments` for generation limits, resume semantics, and
+`--execute --confirm-prompts --workers N`. Generated runners also accept
+`--retry-failed-measurements` to explicitly replace invalid saved extractions.
+
+Team treatments use `--scope team` and `treatment level-set --agent <id>`.
+Every agent/level pair must have an instruction. Team-level names are kept in
+researcher metadata; each agent receives only its assigned context.
